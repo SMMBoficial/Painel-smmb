@@ -169,6 +169,24 @@ async function carregarServicos() {
 
 carregarServicos();
 
+const seletorServico = document.getElementById("servico");
+const campoPreco = document.getElementById("preco");
+
+seletorServico.addEventListener("change", function() {
+  const opcao = seletorServico.selectedOptions[0];
+
+  if (!opcao || !opcao.value) {
+    campoPreco.textContent = "Selecione um serviço.";
+    return;
+  }
+
+  const taxa = Number(opcao.dataset.rate);
+
+  campoPreco.textContent = Number.isFinite(taxa)
+    ? "Taxa do fornecedor: " + taxa
+    : "Preço indisponível.";
+});
+
 document.getElementById("pedido").addEventListener("submit", async function(e){
 
  e.preventDefault();
