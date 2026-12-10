@@ -173,7 +173,8 @@ async function carregarServicos() {
 
 carregarServicos();
 
- 
+carregarServicos();
+
 const seletorServico = document.getElementById("servico");
 const campoPreco = document.getElementById("preco");
 const campoQuantidade = document.getElementById("quantidade");
@@ -199,12 +200,16 @@ function atualizarPreco() {
 
   if (!campoQuantidade.value) {
     campoPreco.textContent =
-      "Taxa por 1.000 unidades: R$ " + taxa.toFixed(2).replace(".", ",");
+      "Taxa por 1.000 unidades: R$ " +
+      taxa.toFixed(2).replace(".", ",");
     return;
   }
 
-  if (!Number.isInteger(quantidade) ||
-      quantidade < minimo || quantidade > maximo) {
+  if (
+    !Number.isInteger(quantidade) ||
+    quantidade < minimo ||
+    quantidade > maximo
+  ) {
     campoPreco.textContent = "Informe uma quantidade válida.";
     return;
   }
@@ -235,52 +240,6 @@ seletorServico.addEventListener("change", function() {
 });
 
 campoQuantidade.addEventListener("input", atualizarPreco);
-
-
-const campoQuantidade = document.getElementById("quantidade");
-const campoLimites = document.getElementById("limites");
-
-function atualizarPreco() {
-  const opcao = seletorServico.selectedOptions[0];
-  const taxa = Number(opcao?.dataset.rate);
-  const quantidade = Number(campoQuantidade.value);
-
-  if (!opcao?.value || !Number.isFinite(taxa)) return;
-
-  if (quantidade > 0) {
-    const total = taxa * quantidade / 1000;
-    campoPreco.textContent =
-      "Valor total: R$ " + total.toFixed(2).replace(".", ",");
-  } else {
-    campoPreco.textContent =
-      "Taxa por 1.000 unidades: R$ " + taxa.toFixed(2).replace(".", ",");
-  }
-}
-
-seletorServico.addEventListener("change", atualizarPreco);
-campoQuantidade.addEventListener("input", atualizarPreco);
-
-seletorServico.addEventListener("change", function() {
-  const opcao = seletorServico.selectedOptions[0];
-
-  if (!opcao || !opcao.value) {
-    campoQuantidade.min = 1;
-    campoQuantidade.max = "";
-    campoLimites.textContent = "";
-    return;
-  }
-
-  const minimo = Number(opcao.dataset.min);
-  const maximo = Number(opcao.dataset.max);
-
-  campoQuantidade.min = minimo;
-  campoQuantidade.max = maximo;
-
-  campoLimites.textContent =
-    "Mínimo: " + minimo + " | Máximo: " + maximo;
-
-  campoQuantidade.value = "";
-});
 
 document.getElementById("pedido").addEventListener("submit", async function(e){
 
