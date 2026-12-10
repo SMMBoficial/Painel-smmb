@@ -186,13 +186,44 @@ seletorServico.addEventListener("change", function() {
 
   const taxa = Number(opcao.dataset.rate);
 
-  campoPreco.textContent = Number.isFinite(taxa)
-    ? "Taxa do fornecedor: " + taxa
-    : "Preço indisponível.";
+ const quantidade = Number(campoQuantidade.value);
+
+if (Number.isFinite(taxa)) {
+  if (quantidade > 0) {
+    const total = (taxa * quantidade) / 1000;
+    campoPreco.textContent =
+      "Valor total: R$ " + total.toFixed(2).replace(".", ",");
+  } else {
+    campoPreco.textContent =
+      "Taxa por 1.000 unidades: R$ " + taxa.toFixed(2);
+  }
+} else {
+  campoPreco.textContent = "Preço indisponível.";
+}
 });
 
 const campoQuantidade = document.getElementById("quantidade");
 const campoLimites = document.getElementById("limites");
+
+function atualizarPreco() {
+  const opcao = seletorServico.selectedOptions[0];
+  const taxa = Number(opcao?.dataset.rate);
+  const quantidade = Number(campoQuantidade.value);
+
+  if (!opcao?.value || !Number.isFinite(taxa)) return;
+
+  if (quantidade > 0) {
+    const total = taxa * quantidade / 1000;
+    campoPreco.textContent =
+      "Valor total: R$ " + total.toFixed(2).replace(".", ",");
+  } else {
+    campoPreco.textContent =
+      "Taxa por 1.000 unidades: R$ " + taxa.toFixed(2).replace(".", ",");
+  }
+}
+
+seletorServico.addEventListener("change", atualizarPreco);
+campoQuantidade.addEventListener("input", atualizarPreco);
 
 seletorServico.addEventListener("change", function() {
   const opcao = seletorServico.selectedOptions[0];
