@@ -173,10 +173,13 @@ async function carregarServicos() {
 
 carregarServicos();
 
+ 
 const seletorServico = document.getElementById("servico");
 const campoPreco = document.getElementById("preco");
+const campoQuantidade = document.getElementById("quantidade");
+const campoLimites = document.getElementById("limites");
 
-seletorServico.addEventListener("change", function() {
+function atualizarPreco() {
   const opcao = seletorServico.selectedOptions[0];
 
   if (!opcao || !opcao.value) {
@@ -185,22 +188,54 @@ seletorServico.addEventListener("change", function() {
   }
 
   const taxa = Number(opcao.dataset.rate);
+  const quantidade = Number(campoQuantidade.value);
+  const minimo = Number(opcao.dataset.min);
+  const maximo = Number(opcao.dataset.max);
 
- const quantidade = Number(campoQuantidade.value);
-
-if (Number.isFinite(taxa)) {
-  if (quantidade > 0) {
-    const total = (taxa * quantidade) / 1000;
-    campoPreco.textContent =
-      "Valor total: R$ " + total.toFixed(2).replace(".", ",");
-  } else {
-    campoPreco.textContent =
-      "Taxa por 1.000 unidades: R$ " + taxa.toFixed(2);
+  if (!Number.isFinite(taxa)) {
+    campoPreco.textContent = "Preço indisponível.";
+    return;
   }
-} else {
-  campoPreco.textContent = "Preço indisponível.";
+
+  if (!campoQuantidade.value) {
+    campoPreco.textContent =
+      "Taxa por 1.000 unidades: R$ " + taxa.toFixed(2).replace(".", ",");
+    return;
+  }
+
+  if (!Number.isInteger(quantidade) ||
+      quantidade < minimo || quantidade > maximo) {
+    campoPreco.textContent = "Informe uma quantidade válida.";
+    return;
+  }
+
+  const total = taxa * quantidade / 1000;
+
+  campoPreco.textContent =
+    "Valor total: R$ " + total.toFixed(2).replace(".", ",");
 }
+
+seletorServico.addEventListener("change", function() {
+  const opcao = seletorServico.selectedOptions[0];
+
+  campoQuantidade.value = "";
+
+  if (opcao && opcao.value) {
+    campoQuantidade.min = opcao.dataset.min;
+    campoQuantidade.max = opcao.dataset.max;
+
+    campoLimites.textContent =
+      "Mínimo: " + opcao.dataset.min +
+      " | Máximo: " + opcao.dataset.max;
+  } else {
+    campoLimites.textContent = "";
+  }
+
+  atualizarPreco();
 });
+
+campoQuantidade.addEventListener("input", atualizarPreco);
+
 
 const campoQuantidade = document.getElementById("quantidade");
 const campoLimites = document.getElementById("limites");
