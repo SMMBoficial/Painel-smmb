@@ -131,6 +131,44 @@ const API_KEY = "sb_publishable_ndZO5hFp61rbvCVS-T0fQQ_MWThuzUS";
 
 const WHATSAPP = "5592991729746";
 
+// Carregar serviços automaticamente do fornecedor
+async function carregarServicos() {
+  const seletor = document.getElementById("servico");
+
+  try {
+    const resposta = await fetch("/.netlify/functions/services");
+
+    if (!resposta.ok) {
+      throw new Error("Erro ao carregar serviços");
+    }
+
+    const servicos = await resposta.json();
+
+    if (!Array.isArray(servicos)) {
+      throw new Error("Lista de serviços inválida");
+    }
+
+    seletor.innerHTML = '<option value="">Escolha o serviço</option>';
+
+    servicos.forEach(item => {
+      const opcao = document.createElement("option");
+      opcao.value = item.service;
+      opcao.textContent = item.name;
+      opcao.dataset.rate = item.rate;
+      opcao.dataset.min = item.min;
+      opcao.dataset.max = item.max;
+      seletor.appendChild(opcao);
+    });
+
+  } catch (erro) {
+    console.error(erro);
+    document.getElementById("status").textContent =
+      "Não foi possível carregar os serviços. Tente novamente.";
+  }
+}
+
+carregarServicos();
+
 document.getElementById("pedido").addEventListener("submit", async function(e){
 
  e.preventDefault();
