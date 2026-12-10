@@ -225,7 +225,20 @@ document.getElementById("pedido").addEventListener("submit", async function(e){
  const servico = document.getElementById("servico").value;
  const link = document.getElementById("link").value.trim();
  const detalhes = document.getElementById("detalhes").value.trim();
+const quantidade = document.getElementById("quantidade").value;
+ const opcaoSelecionada = document.getElementById("servico").selectedOptions[0];
+const quantidadeInput = document.getElementById("quantidade");
+const quantidadeValor = Number(quantidadeInput.value);
 
+if (
+  !opcaoSelecionada.value ||
+  !Number.isInteger(quantidadeValor) ||
+  quantidadeValor < Number(opcaoSelecionada.dataset.min) ||
+  quantidadeValor > Number(opcaoSelecionada.dataset.max)
+) {
+  alert("Escolha um serviço e informe uma quantidade dentro dos limites permitidos.");
+  return;
+}
  const botao = document.getElementById("botao");
  const status = document.getElementById("status");
 
@@ -233,7 +246,8 @@ document.getElementById("pedido").addEventListener("submit", async function(e){
  `NOVO PEDIDO - PAINEL SMMB\n\n`+
  `Nome: ${nome}\n`+
  `Plataforma: ${plataforma}\n`+
- `Serviço: ${servico}\n`+
+`Serviço: ${servico}\n`+
+`Quantidade: ${quantidade}\n`+
  `Link: ${link}\n`+
  `Detalhes: ${detalhes}`;
 
