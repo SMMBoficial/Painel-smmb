@@ -1,9 +1,8 @@
-
-exports.handler = async function (event) {
+exports.handler = async (event) => {
   if (event.httpMethod !== "POST") {
     return {
       statusCode: 405,
-      body: JSON.stringify({ error: "Método não permitido" })
+      body: JSON.stringify({ erro: "Método não permitido" })
     };
   }
 
@@ -12,22 +11,70 @@ exports.handler = async function (event) {
   if (!token) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: "Token PagBank não configurado" })
+      body: JSON.stringify({ erro: "Token PagBank não configurado" })
     };
   }
 
   try {
     const body = JSON.parse(event.body || "{}");
+    const cliente = body.cliente || {};
     const valor = Number(body.valor);
+    const nomeProduto = String(body.produto || "Pedido Painel SMMB");
 
-    if (!Number.isFinite(valor) || valor <= 0) {
+    const cpf = String(cliente.cpf || "").replace(/\D/g, "");
+    const telefone = String(cliente.telefone || "").replace(/\D/g, "");
+
+    if (
+      !Number.isFinite(valor) || valor <= 0 ||
+      !cliente.nome || !cliente.email ||
+      cpf.length !== 11 || telefone.length < 10
+    ) {
       return {
         statusCode: 400,
-        body: JSON.stringify({ error: "Valor inválido" })
+        body: JSON.stringify({
+          erro: "Informe nome, e-mail, CPF, telefone e valor válido."
+        })
       };
     }
 
-    const response = await fetch(
+    const cents = Math.round(valor * 100);
+    const payload = {
+      customer: {
+        name: cliente.nome,
+        email: cliente.email,
+        tax_id: cpf,
+        phones: [{
+          country: "55",
+          area: telefone.slice(0, 2),
+          number: telefone.slice(2),
+          type: "MOBILE"
+        }]
+      },
+      items: [{
+        reference_id: "pedido-smmb",
+        name: nomeProduto.slice(0, 100),
+        quantity: 1,
+        unit_amount: cents
+      }],
+      charges: [{
+        reference_id: `pix-${Date.now()}`,
+        description: "Pagamento Painel SMMB",
+        amount: {
+          value: cents,
+          currency: "BRL"
+        },
+        payment_method: {
+          type: "PIX",
+          pix: {
+            expiration_date: new Date(
+              Date.now() + 30 * 60 * 1000
+            ).toISOString()
+          }
+        }
+      }]
+    };
+
+    const resposta = await fetch(
       "https://sandbox.api.pagseguro.com/orders",
       {
         method: "POST",
@@ -36,56 +83,41 @@ exports.handler = async function (event) {
           Accept: "application/json",
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          reference_id: `smmb-${Date.now()}`,
-          items: [{
-            reference_id: "pedido-smmb",
-            name: "Pedido Painel SMMB",
-            quantity: 1,
-            unit_amount: Math.round(valor * 100)
-          }],
-          qr_codes: [{
-            amount: {
-              value: Math.round(valor * 100)
-            },
-            expiration_date: new Date(
-              Date.now() + 30 * 60 * 1000
-            ).toISOString()
-          }]
-        })
+        body: JSON.stringify(payload)
       }
     );
 
-    const data = await response.json();
+    const dados = await resposta.json();
 
-    if (!response.ok) {
+    if (!resposta.ok) {
       return {
-        statusCode: 502,
+        statusCode: resposta.status,
         body: JSON.stringify({
-          error: "PagBank não criou a cobrança",
-          details: data
+          erro: "O PagBank não conseguiu criar a cobrança Pix.",
+          detalhes: dados.error_messages || dados.message || "Verifique os dados enviados."
         })
       };
     }
 
-    const qr = data.qr_codes?.[0];
+    const cobranca = dados.charges?.[0];
+    const pix = cobranca?.payment_method?.pix;
 
     return {
       statusCode: 200,
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        id: data.id,
-        pix_copia_e_cola: qr?.text,
-        qr_code_imagem: qr?.links?.find(
-          link => link.media === "image/png"
-        )?.href
+        pedidoId: dados.id,
+        status: cobranca?.status,
+        codigoPix: cobranca?.qr_code?.text || pix?.qr_code?.text || null,
+        imagemPix: cobranca?.links?.find(
+          link => link.rel === "QRCODE.PNG"
+        )?.href || null
       })
     };
-  } catch (error) {
-    console.error(error);
+
+  } catch (erro) {
     return {
-      statusCode: 400,
-      body: JSON.stringify({ error: "Erro ao criar cobrança" })
+      statusCode: 500,
+      body: JSON.stringify({ erro: "Erro ao processar a cobrança Pix." })
     };
   }
 };
