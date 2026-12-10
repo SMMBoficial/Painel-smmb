@@ -110,6 +110,10 @@ footer{text-align:center;padding:25px;color:#888}
 <label>Link do perfil</label>
 <input id="link" type="url" placeholder="Cole o link">
 
+<label>Quantidade desejada</label>
+<input id="quantidade" type="number" min="1" placeholder="Digite a quantidade" required>
+<p id="limites"></p>
+
 <label>Detalhes do pedido</label>
 <textarea id="detalhes" placeholder="Explique o que precisa"></textarea>
 
@@ -185,6 +189,31 @@ seletorServico.addEventListener("change", function() {
   campoPreco.textContent = Number.isFinite(taxa)
     ? "Taxa do fornecedor: " + taxa
     : "Preço indisponível.";
+});
+
+const campoQuantidade = document.getElementById("quantidade");
+const campoLimites = document.getElementById("limites");
+
+seletorServico.addEventListener("change", function() {
+  const opcao = seletorServico.selectedOptions[0];
+
+  if (!opcao || !opcao.value) {
+    campoQuantidade.min = 1;
+    campoQuantidade.max = "";
+    campoLimites.textContent = "";
+    return;
+  }
+
+  const minimo = Number(opcao.dataset.min);
+  const maximo = Number(opcao.dataset.max);
+
+  campoQuantidade.min = minimo;
+  campoQuantidade.max = maximo;
+
+  campoLimites.textContent =
+    "Mínimo: " + minimo + " | Máximo: " + maximo;
+
+  campoQuantidade.value = "";
 });
 
 document.getElementById("pedido").addEventListener("submit", async function(e){
